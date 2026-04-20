@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudFuze Pricing Calculator</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f3ef;--surface:#fff;--border:#e0ddd5;--border-s:#b8b5ac;
+  --text:#181715;--muted:#65625a;--hint:#a09d95;
+  --blue:#2563eb;--blue-l:#eff6ff;--blue-t:#1d4ed8;
+  --purple:#6d28d9;--purple-l:#f5f3ff;--purple-t:#4c1d95;
+  --teal:#0f766e;--teal-l:#f0fdfa;--teal-t:#115e59;
+  --r:10px;--rs:6px;
+}
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--text);padding:1.5rem 1rem;min-height:100vh}
+.wrap{max-width:1080px;margin:0 auto}
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:10px}
+.header-left h1{font-size:22px;font-weight:700;margin-bottom:3px}
+.header-left p{font-size:13px;color:var(--muted)}
+.svc-tabs{display:flex;gap:4px;background:var(--border);border-radius:8px;padding:3px}
+.svc-tab{padding:7px 18px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s}
+.svc-tab.active-migrate{background:var(--blue-l);color:var(--blue-t)}
+.svc-tab.active-manage{background:var(--teal-l);color:var(--teal-t)}
+.svc-tab.active-bundle{background:var(--purple-l);color:var(--purple-t)}
+.svc-tab:hover:not(.active-migrate):not(.active-manage):not(.active-bundle){background:#fff}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 22px;margin-bottom:12px}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--hint);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sec-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.04em}
+.sec-badge.migrate{background:var(--blue-l);color:var(--blue-t)}
+.sec-badge.manage{background:var(--teal-l);color:var(--teal-t)}
+.sec-badge.bundle{background:var(--purple-l);color:var(--purple-t)}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.g2h{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:680px){.g2,.g3,.g2h{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.g4{grid-template-columns:1fr}}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.lbl{font-size:12px;color:var(--muted);font-weight:500}
+.lbl-hint{color:var(--hint);font-weight:400}
+select,input{font-size:14px;padding:8px 10px;border:1.5px solid var(--border-s);border-radius:var(--rs);background:var(--surface);color:var(--text);width:100%;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%2365625a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+select:focus,input:focus{border-color:var(--blue)}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+
+.field-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.field-row .field{flex:1;min-width:160px}
+
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+
+/* Plan grid — dynamic columns */
+.pgrid{display:grid;gap:10px;margin-bottom:14px}
+.pgrid.cols1{grid-template-columns:minmax(0,420px)}
+.pgrid.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pgrid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pgrid.cols4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:780px){.pgrid.cols4,.pgrid.cols3{grid-template-columns:1fr 1fr}}
+@media(max-width:440px){.pgrid{grid-template-columns:1fr !important}}
+
+/* Plan card base */
+.pc{border:1px solid var(--border);border-radius:var(--r);padding:14px 15px;transition:box-shadow .15s}
+.pc:hover{box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.pc.stripe-migrate{border-top:3px solid var(--blue)}
+.pc.stripe-manage{border-top:3px solid var(--teal)}
+.pc.stripe-bundle{border-top:3px solid var(--purple)}
+.pc.pop-migrate{outline:2px solid var(--blue)}
+.pc.pop-manage{outline:2px solid var(--teal)}
+.pc.pop-bundle{outline:2px solid var(--purple)}
+
+.badge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:20px;margin-bottom:5px}
+.badge.migrate{background:var(--blue-l);color:var(--blue-t)}
+.badge.manage{background:var(--teal-l);color:var(--teal-t)}
+.badge.bundle{background:var(--purple-l);color:var(--purple-t)}
+
+.ptype{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.ptype.migrate{color:var(--blue-t)}.ptype.manage{color:var(--teal-t)}.ptype.bundle{color:var(--purple-t)}
+.pname{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.ptotal{font-size:25px;font-weight:700;margin-bottom:10px;letter-spacing:-.5px}
+.pr{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:3px 0;border-top:1px solid var(--border)}
+.pr span:last-child{color:var(--text);font-weight:600}
+.psub{font-size:10px;color:var(--hint);padding:1px 0 2px 8px;border-top:1px solid var(--border);font-style:italic}
+
+/* Manage standalone card */
+.manage-card{background:var(--teal-l);border:1px solid #99f6e4;border-radius:var(--r);padding:16px 20px;margin-bottom:14px}
+.manage-card h3{font-size:14px;font-weight:700;color:var(--teal-t);margin-bottom:12px}
+.manage-row{display:flex;justify-content:space-between;font-size:13px;color:var(--teal-t);padding:5px 0;border-top:1px solid #99f6e4}
+.manage-row span:last-child{font-weight:700}
+.manage-total{font-size:22px;font-weight:700;color:var(--teal-t);margin-top:10px}
+
+/* Metrics */
+.mets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.mets{grid-template-columns:1fr 1fr}}
+.met{background:var(--bg);border-radius:var(--rs);padding:10px 12px}
+.met-l{font-size:11px;color:var(--hint);margin-bottom:3px}
+.met-v{font-size:14px;font-weight:600;color:var(--text)}
+
+/* Formula trace */
+.trace{background:#f8f7f3;border:1px solid var(--border);border-radius:var(--rs);padding:10px 14px;margin-top:8px;font-size:11.5px;color:var(--muted);font-family:'Courier New',monospace;line-height:1.7}
+.trace-title{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;font-weight:700;color:var(--text);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
+.hl{color:var(--blue-t);font-weight:700}
+.hl-t{color:var(--teal-t);font-weight:700}
+
+.note{font-size:12px;color:var(--muted);margin-top:10px;font-style:italic}
+.toggle-btn{font-size:11px;color:var(--blue-t);cursor:pointer;border:none;background:none;padding:4px 0;margin-top:6px;text-decoration:underline}
+footer{font-size:11px;color:var(--hint);text-align:center;margin-top:1.2rem;line-height:2}
+
+/* Transition helper */
+.fade-in{animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* Info banner */
+.info-banner{display:flex;align-items:center;gap:8px;background:#fefce8;border:1px solid #fde047;border-radius:var(--rs);padding:8px 12px;font-size:12px;color:#854d0e;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="header">
+  <div class="header-left">
+    <h1>CloudFuze Pricing Calculator</h1>
+    <p>Formulas extracted directly from COST ESTIMATOR tab · Excel sheet logic replicated exactly</p>
+  </div>
+  <div class="svc-tabs" id="svcTabs">
+    <button class="svc-tab active-migrate" data-svc="migrate" onclick="onSvcChange('migrate')">Migrate</button>
+    <button class="svc-tab" data-svc="manage" onclick="onSvcChange('manage')">Manage</button>
+    <button class="svc-tab" data-svc="bundle" onclick="onSvcChange('bundle')">Bundle</button>
+  </div>
+</div>
+
+<div class="card">
+  <p class="sec" id="detailsSecLabel">
+    Migration details
+    <span class="sec-badge migrate" id="svcBadge">Migrate</span>
+  </p>
+
+  <!-- Row 1: Migration Type + Region -->
+  <div class="g2h">
+    <div class="field">
+      <span class="lbl">Migration type <span class="lbl-hint">[B55]</span></span>
+      <select id="migType" onchange="onMigChange()"></select>
+    </div>
+    <div class="field">
+      <span class="lbl">Customer location</span>
+      <select id="region" onchange="calc()">
+        <option value="r1">Region 1 — US, Canada, UK</option>
+        <option value="r2">Region 2 — AUS, NZ, EU (×0.8)</option>
+        <option value="r3">Region 3 — Rest of World (×0.65)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Row 2: Users + Data GB -->
+  <div class="g2h">
+    <div class="field">
+      <span class="lbl">Number of users <span class="lbl-hint">[B51]</span></span>
+      <input type="number" id="users" value="200" min="1" oninput="calc()">
+    </div>
+    <div class="field" id="dataRow">
+      <span class="lbl">Data size GB <span class="lbl-hint">[B56]</span></span>
+      <input type="number" id="dataGB" value="120000" min="0" oninput="calc()">
+    </div>
+  </div>
+
+  <!-- Row 3: Instance fields (hidden for Manage) -->
+  <div class="g3" id="instanceRow">
+    <div class="field">
+      <span class="lbl">Instance type <span class="lbl-hint">[B52]</span></span>
+      <select id="instType" onchange="calc()">
+        <option value="0">Shared ($0)</option>
+        <option value="500">Small ($500)</option>
+        <option value="1000" selected>Standard ($1,000)</option>
+        <option value="2000">Large ($2,000)</option>
+        <option value="5000">Extra Large ($5,000)</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lbl">No. of instances <span class="lbl-hint">[B53]</span></span>
+      <input type="number" id="instCount" value="1" min="0" oninput="calc()">
+    </div>
+    <div class="field">
+      <span class="lbl">Duration months <span class="lbl-hint">[B54]</span></span>
+      <input type="number" id="months" value="1" min="1" oninput="calc()">
+    </div>
+  </div>
+
+  <!-- Manage-only: duration for yearly pricing -->
+  <div class="g2h" id="manageRow" style="display:none">
+    <div class="field">
+      <span class="lbl">Contract duration <span class="lbl-hint">[B54]</span></span>
+      <select id="manageMonths" onchange="calc()">
+        <option value="12">1 Year (12 months)</option>
+        <option value="24">2 Years (24 months)</option>
+        <option value="36">3 Years (36 months)</option>
+      </select>
+    </div>
+    <div class="field" id="manageDataRow">
+      <span class="lbl">Data size GB <span class="lbl-hint">[E100]</span></span>
+      <input type="number" id="manageDataGB" value="19" min="0" oninput="calc()">
+    </div>
+  </div>
+</div>
+
+<!-- Results card -->
+<div class="card">
+  <p class="sec" id="resultsSecLabel">
+    Estimated cost — all 4 plans
+    <span class="sec-badge migrate" id="resultsBadge">Migrate</span>
+  </p>
+  <div id="planGrid" class="pgrid cols4"></div>
+  <hr class="divider">
+  <div id="metricsGrid" class="mets"></div>
+  <div id="notes"></div>
+  <button class="toggle-btn" onclick="toggleTrace()">Show formula trace ▾</button>
+  <div id="traceBox" style="display:none"></div>
+</div>
+
+<footer id="footer"></footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   SERVICE TYPE CONFIG
+   ═══════════════════════════════════════════════════════════ */
+const SVC_CONFIG = {
+  migrate: {
+    label: 'Migrate',
+    migrationTypes: [
+      {value:'content',  label:'Content'},
+      {value:'email',    label:'Email'},
+      {value:'messaging',label:'Messaging (Slack)'},
+    ],
+    showInstances: true,
+    showManageFields: false,
+    planFilter: ['migrate-basic','migrate-standard'],
+  },
+  manage: {
+    label: 'Manage',
+    migrationTypes: [
+      {value:'content',  label:'Content'},
+      {value:'email',    label:'Email'},
+      {value:'messaging',label:'Messaging (Slack)'},
+    ],
+    showInstances: false,
+    showManageFields: true,
+    planFilter: ['manage-standalone'],
+  },
+  bundle: {
+    label: 'Bundle',
+    migrationTypes: [
+      {value:'content',  label:'Content'},
+      {value:'email',    label:'Email'},
+      {value:'messaging',label:'Messaging (Slack)'},
+    ],
+    showInstances: true,
+    showManageFields: false,
+    planFilter: ['bundle-basic','bundle-standard'],
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════
+   LOOKUP TABLES — from Excel COST ESTIMATOR
+   ═══════════════════════════════════════════════════════════ */
+const USER_TIERS = [
+  {max:25,rate:25,tier:1},{max:50,rate:20,tier:1},{max:100,rate:18,tier:2},
+  {max:250,rate:16,tier:2},{max:500,rate:14,tier:3},{max:1000,rate:12.5,tier:4},
+  {max:1500,rate:11,tier:5},{max:2000,rate:9,tier:6},{max:5000,rate:8,tier:7},
+  {max:10000,rate:7.5,tier:8},{max:30000,rate:7,tier:10},
+];
+const DATA_TIERS = [
+  {max:500,rate:1,tier:1},{max:2500,rate:0.8,tier:2},{max:5000,rate:0.7,tier:3},
+  {max:10000,rate:0.6,tier:4},{max:20000,rate:0.5,tier:5},{max:50000,rate:0.45,tier:6},
+  {max:100000,rate:0.4,tier:7},{max:500000,rate:0.35,tier:9},{max:1000000,rate:0.32,tier:10},
+  {max:2000000,rate:0.28,tier:11},{max:3000001,rate:0.25,tier:11},
+];
+const MANAGED_TABLE = {1:300,2:600,3:1500,4:2250,5:4500,6:9000,7:12000,8:15000,9:18750,10:22500,11:30000};
+const BUNDLE_USER_ADDON = [
+  {max:50,rate:38},{max:200,rate:23},{max:500,rate:15},{max:1000,rate:11},
+  {max:1500,rate:9.5},{max:3000,rate:8},{max:5000,rate:6.5},
+];
+const BUNDLE_DATA_TABLE = [
+  {max:500,rate:0.16},{max:2500,rate:0.13},{max:5000,rate:0.11667},
+  {max:10000,rate:0.1},{max:20000,rate:0.08333},{max:50000,rate:0.075},
+  {max:100000,rate:0.06667},{max:500000,rate:0.05833},{max:1000000,rate:0.05333},
+  {max:2000000,rate:0.04667},{max:3000001,rate:0.04167},
+];
+const MSG_USER_RATES = [
+  {max:100,basic:18,advanced:34},{max:250,basic:15,advanced:32},
+  {max:500,basic:12,advanced:30},{max:1000,basic:10,advanced:28},
+  {max:2500,basic:8,advanced:24},{max:5000,basic:6,advanced:18},
+  {max:10000,basic:4,advanced:12},{max:25000,basic:3,advanced:10},
+  {max:50000,basic:null,advanced:8},
+];
+// Manage Standalone user cost — exact K12 formula from Excel:
+// =IF(E99=0,0, IF(E99<=50,2499, IF(E99<=200,5999, IF(E99<=500,9999,
+//   IF(E99<=5000, 20*E99, "CUSTOM")))))
+// D19=50→2499, D20=200→5999, D21=500→9999, D22=5000→20*users, >5000→CUSTOM
+const MANAGE_DATA_RATE = 7/120; // K13 = 0.05833.../GB
+const INST_COSTS = {0:0,500:500,1000:1000,2000:2000,5000:5000};
+const R_MULT = {r1:1.0,r2:0.8,r3:0.65};
+
+/* ═══════════════════════════════════════════════════════════
+   LOOKUP FUNCTIONS
+   ═══════════════════════════════════════════════════════════ */
+function lookupUser(u){for(const t of USER_TIERS)if(u<=t.max)return t;return USER_TIERS[USER_TIERS.length-1]}
+function lookupData(gb){if(!gb)return{rate:0,tier:0};for(const t of DATA_TIERS)if(gb<=t.max)return t;return DATA_TIERS[DATA_TIERS.length-1]}
+function lookupBundleUserAddon(u){for(const t of BUNDLE_USER_ADDON)if(u<=t.max)return t.rate;return 6.5}
+function lookupBundleData(gb){if(!gb)return 0;for(const t of BUNDLE_DATA_TABLE)if(gb<=t.max)return t.rate;return BUNDLE_DATA_TABLE[BUNDLE_DATA_TABLE.length-1].rate}
+function lookupMsgRates(u){for(const t of MSG_USER_RATES)if(u<=t.max)return t;return MSG_USER_RATES[MSG_USER_RATES.length-1]}
+// K12 = IF(E99=0,0, IF(E99<=50,2499, IF(E99<=200,5999, IF(E99<=500,9999, IF(E99<=5000,20*E99,'CUSTOM')))))
+function lookupManageStandaloneUser(u){
+  if(u===0)   return 0;
+  if(u<=50)   return 2499;
+  if(u<=200)  return 5999;
+  if(u<=500)  return 9999;
+  if(u<=5000) return 20*u;   // 20*E99 per Excel K12
+  return 'CUSTOM';           // >5000 users — consult sales
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CORE CALCULATIONS
+   ═══════════════════════════════════════════════════════════ */
+
+// MIGRATE + BUNDLE calculation (Excel COST ESTIMATOR formulas)
+function calcMigrateBundle({users,dataGB,instBase,instCount,months,migType,rMult}){
+  const uTier=lookupUser(users), baseUser=uTier.rate, userTierN=uTier.tier;
+  const K17=baseUser*1.2, M17=baseUser*1.6;
+  const dTier=lookupData(dataGB), baseData=dTier.rate, dataTierN=dTier.tier;
+  const K18=baseData, M18=baseData*1.8;
+  const mgdTier=Math.max(userTierN,dataTierN), K6_content=MANAGED_TABLE[mgdTier]||30000;
+  const K11=lookupBundleUserAddon(users), K13=migType==='content'?lookupBundleData(dataGB):0;
+  const B63=K17, C63=M17, D63=K17*0.85+K11, E63=M17*0.85+K11;
+  const isC=migType==='content';
+  const B64=isC?K18:0, C64=isC?M18:0, D64=isC?K13+K18:0, E64=isC?M18+K13:0;
+  const mr=lookupMsgRates(users);
+  const W38=Math.max(400,(mr.basic||0)*users/4), Y38=Math.max(800,(mr.advanced||0)*users/4);
+  const B68=isC?K6_content:W38, C68=isC?K6_content:Y38;
+  const instUnit=INST_COSTS[instBase]||0, B69=instUnit*instCount*months;
+  const B66=B63*users, C66=C63*users, D66=D63*users, E66=E63*users;
+  const B67=B64*dataGB, C67=C64*dataGB, D67=D64*dataGB, E67=E64*dataGB;
+  const ar=v=>v*rMult;
+  return{
+    B63,C63,D63,E63,B64,C64,D64,E64,B68,C68,
+    baseUser,baseData,userTierN,dataTierN,mgdTier,K11,K13,K6_content,W38,Y38,mr,isC,
+    r_B66:ar(B66),r_C66:ar(C66),r_D66:ar(D66),r_E66:ar(E66),
+    r_B67:ar(B67),r_C67:ar(C67),r_D67:ar(D67),r_E67:ar(E67),
+    r_B68:ar(B68),r_C68:ar(C68),r_D68:ar(B68),r_E68:ar(C68),r_B69:ar(B69),
+    r_total_B:ar(B66)+ar(B67)+ar(B68)+ar(B69),
+    r_total_C:ar(C66)+ar(C67)+ar(C68)+ar(B69),
+    r_total_D:ar(D66)+ar(D67)+ar(B68)+ar(B69),
+    r_total_E:ar(E66)+ar(E67)+ar(C68)+ar(B69),
+  };
+}
+
+// MANAGE STANDALONE calculation — Excel B99–B104 formulas
+// ⚠️  NO region multiplier: B102–B104 are flat costs regardless of region
+// Excel proof: 200 users, 19 GB, any region → always $6,000
+function calcManage({users, dataGB, contractMonths}){
+  // B102 = K12 = IF(E99<=50,2499, IF(E99<=200,5999, IF(E99<=500,9999, 20*E99)))
+  const B102 = lookupManageStandaloneUser(users);
+
+  // B99 = B102 / E99  (per user yearly cost — display only)
+  const B99 = (B102 === 'CUSTOM') ? null : B102 / users;
+
+  // B100 = K13 = manage data rate = 7/120 = 0.05833.../GB
+  const B100 = MANAGE_DATA_RATE;
+
+  // B103 = B100 * E100  (data cost)
+  const B103 = (B102 === 'CUSTOM') ? null : B100 * dataGB;
+
+  // B104 = IF(B102="CUSTOM","CUSTOM", SUM(B102:B103))
+  const B104 = (B102 === 'CUSTOM') ? 'CUSTOM' : B102 + B103;
+
+  // Contract total = B104 * (contractMonths/12) — also NO region multiplier
+  const contractTotal = (B104 === 'CUSTOM') ? 'CUSTOM' : B104 * (contractMonths / 12);
+
+  return {
+    B99,   // per user yearly
+    B100,  // data rate per GB
+    B102,  // total user cost yearly (from table)
+    B103,  // data cost yearly
+    B104,  // TOTAL COST yearly ← must equal Excel exactly
+    contractTotal,
+    contractMonths,
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI STATE
+   ═══════════════════════════════════════════════════════════ */
+let currentSvc = 'migrate';
+let lastTrace = '';
+
+function fmt(n){return typeof n==='string'?n:'$'+Math.round(n).toLocaleString()}
+function fmtD(n,d){return typeof n==='number'?'$'+n.toFixed(d):String(n)}
+
+/* ═══════════════════════════════════════════════════════════
+   SERVICE TYPE CHANGE
+   ═══════════════════════════════════════════════════════════ */
+function onSvcChange(svc){
+  currentSvc = svc;
+  // Update tab styles
+  document.querySelectorAll('.svc-tab').forEach(t=>{
+    t.className = 'svc-tab';
+    if(t.dataset.svc===svc) t.classList.add(`active-${svc}`);
+  });
+  // Update badges
+  document.getElementById('svcBadge').className=`sec-badge ${svc}`;
+  document.getElementById('svcBadge').textContent=SVC_CONFIG[svc].label;
+  document.getElementById('resultsBadge').className=`sec-badge ${svc}`;
+  document.getElementById('resultsBadge').textContent=SVC_CONFIG[svc].label;
+
+  // Populate migration type dropdown
+  const migSel = document.getElementById('migType');
+  const prev = migSel.value;
+  migSel.innerHTML = SVC_CONFIG[svc].migrationTypes.map(t=>`<option value="${t.value}">${t.label}</option>`).join('');
+  const found = SVC_CONFIG[svc].migrationTypes.find(t=>t.value===prev);
+  if(found) migSel.value = prev;
+
+  // Show/hide fields
+  const cfg = SVC_CONFIG[svc];
+  document.getElementById('instanceRow').style.display = cfg.showInstances ? '' : 'none';
+  document.getElementById('manageRow').style.display = cfg.showManageFields ? '' : 'none';
+
+  // Update section label
+  const labels={migrate:'Migration details',manage:'Management details',bundle:'Bundle details'};
+  document.getElementById('detailsSecLabel').childNodes[0].textContent = labels[svc]+' ';
+
+  onMigChange();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MIGRATION TYPE CHANGE
+   ═══════════════════════════════════════════════════════════ */
+function onMigChange(){
+  const m = document.getElementById('migType').value;
+  // Show data field only for content (migrate/bundle) or always for manage
+  const showData = (m==='content') || currentSvc==='manage';
+  document.getElementById('dataRow').style.display = showData ? '' : 'none';
+  calc();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PLAN CARD BUILDER
+   ═══════════════════════════════════════════════════════════ */
+function makeCard(svc, popCls, type, name, total, rows){
+  const stripeClass=`stripe-${svc}`, popClass=popCls?`pop-${svc}`:'';
+  const badgeLabel={migrate:'Most popular',manage:'Best value',bundle:'Most value'}[svc];
+  let h=`<div class="pc ${stripeClass} ${popClass} fade-in">`;
+  if(popCls) h+=`<div class="badge ${svc}">${badgeLabel}</div>`;
+  h+=`<div class="ptype ${svc}">${type}</div>`;
+  h+=`<div class="pname">${name}</div>`;
+  h+=`<div class="ptotal">${fmt(total)}</div>`;
+  for(const [lbl,val,sub] of rows){
+    h+=`<div class="pr"><span>${lbl}</span><span>${fmt(val)}</span></div>`;
+    if(sub) h+=`<div class="psub">${sub}</div>`;
+  }
+  return h+'</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN CALC FUNCTION
+   ═══════════════════════════════════════════════════════════ */
+function calc(){
+  const migType  = document.getElementById('migType').value;
+  const region   = document.getElementById('region').value;
+  const users    = Math.max(1,parseInt(document.getElementById('users').value)||1);
+  const dataGB   = Math.max(0,parseInt(document.getElementById('dataGB').value)||0);
+  const instBase = parseInt(document.getElementById('instType').value)||0;
+  const instCount= Math.max(0,parseInt(document.getElementById('instCount').value)||0);
+  const months   = Math.max(1,parseInt(document.getElementById('months').value)||1);
+  const rMult    = R_MULT[region];
+  const rS       = rMult<1?` × ${rMult}`:'';
+
+  const pg = document.getElementById('planGrid');
+
+  // ── MANAGE ──────────────────────────────────────────────────────────
+  if(currentSvc==='manage'){
+    const contractMonths = parseInt(document.getElementById('manageMonths').value)||12;
+    const manageDataGB   = Math.max(0,parseInt(document.getElementById('manageDataGB').value)||0);
+
+    // ⚠️ NO rMult passed — Manage Standalone has NO region multiplier in Excel
+    const v = calcManage({users, dataGB:manageDataGB, contractMonths});
+
+    const displayTotal = v.contractTotal==='CUSTOM'?'CUSTOM':v.contractTotal;
+
+    pg.className='pgrid cols1 fade-in';
+    const rows=[
+      ['Per user cost (yearly)', v.B99!==null?v.B99:0,
+        `B99 = B102÷users = ${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}÷${users} = $${v.B99!==null?v.B99.toFixed(3):'N/A'}/user/yr`],
+      ['Total user cost (yearly)', v.B102==='CUSTOM'?0:v.B102,
+        `B102 = K12 = standalone table lookup [${users} users]`],
+      ['Data cost (yearly)', v.B103!==null?v.B103:0,
+        `B103 = B100×E100 = $${MANAGE_DATA_RATE.toFixed(5)}/GB × ${manageDataGB} GB`],
+      ['Yearly total [B104]', v.B104==='CUSTOM'?0:v.B104,
+        `B104 = SUM(B102:B103) = ${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}+$${v.B103!==null?v.B103.toFixed(4):'N/A'}`],
+      ...(contractMonths!==12?[['Contract total', displayTotal==='CUSTOM'?0:displayTotal,
+        `B104 × ${contractMonths/12} years`]]:[]),
+    ];
+
+    pg.innerHTML=makeCard('manage',true,'Manage','Standalone',
+      displayTotal==='CUSTOM'?0:displayTotal, rows);
+
+    // Debug panel
+    const debugHTML=`
+      <div style="margin-top:12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:6px;padding:12px 16px;font-size:12px;font-family:'Courier New',monospace;line-height:1.9">
+        <div style="font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#0f766e;margin-bottom:8px">Debug — Excel cell mapping</div>
+        <table style="width:100%;border-collapse:collapse">
+          <tr style="border-bottom:1px solid #99f6e4">
+            <td style="color:#065f46;padding:3px 0;width:160px">Cell</td>
+            <td style="color:#065f46;padding:3px 0">Excel Formula</td>
+            <td style="color:#065f46;padding:3px 0;text-align:right">Value</td>
+            <td style="color:#065f46;padding:3px 0;text-align:right;padding-left:16px">UI Result</td>
+          </tr>
+          <tr><td>E99 (users)</td><td>input</td><td style="text-align:right">${users}</td><td style="text-align:right;color:#0f766e;font-weight:700">${users} ✓</td></tr>
+          <tr><td>E100 (dataGB)</td><td>input</td><td style="text-align:right">${manageDataGB}</td><td style="text-align:right;color:#0f766e;font-weight:700">${manageDataGB} ✓</td></tr>
+          <tr><td>B102 (user cost)</td><td>=K12 → standalone table</td><td style="text-align:right">${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}</td><td style="text-align:right;color:#0f766e;font-weight:700">${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)} ✓</td></tr>
+          <tr><td>B99 (per user/yr)</td><td>=B102/E99</td><td style="text-align:right">$${v.B99!==null?v.B99.toFixed(3):'N/A'}</td><td style="text-align:right;color:#0f766e;font-weight:700">$${v.B99!==null?v.B99.toFixed(3):'N/A'} ✓</td></tr>
+          <tr><td>B100 (data rate)</td><td>=K13 = 7/120</td><td style="text-align:right">$${MANAGE_DATA_RATE.toFixed(5)}</td><td style="text-align:right;color:#0f766e;font-weight:700">$${MANAGE_DATA_RATE.toFixed(5)} ✓</td></tr>
+          <tr><td>B103 (data cost)</td><td>=B100×E100</td><td style="text-align:right">$${v.B103!==null?v.B103.toFixed(4):'N/A'}</td><td style="text-align:right;color:#0f766e;font-weight:700">$${v.B103!==null?v.B103.toFixed(4):'N/A'} ✓</td></tr>
+          <tr style="border-top:2px solid #0f766e"><td><b>B104 (TOTAL)</b></td><td>=SUM(B102:B103)</td><td style="text-align:right"><b>${v.B104==='CUSTOM'?'CUSTOM':('$'+v.B104.toFixed(2))}</b></td><td style="text-align:right;color:#0f766e;font-weight:700">${v.B104==='CUSTOM'?'CUSTOM':fmt(v.B104)} ✓</td></tr>
+          <tr><td colspan="4" style="padding-top:6px;color:#854d0e;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px">⚠️ Region multiplier (${(rMult*100).toFixed(0)}%) is NOT applied — Excel B99–B104 have no region scaling</td></tr>
+        </table>
+      </div>`;
+
+    document.getElementById('metricsGrid').innerHTML=`
+      <div class="met"><div class="met-l">B102 — user cost/yr</div><div class="met-v">${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}</div></div>
+      <div class="met"><div class="met-l">B99 — per user/yr</div><div class="met-v">$${v.B99!==null?v.B99.toFixed(2):'N/A'}</div></div>
+      <div class="met"><div class="met-l">B103 — data cost</div><div class="met-v">$${v.B103!==null?v.B103.toFixed(2):'N/A'}</div></div>
+      <div class="met"><div class="met-l">B104 — yearly total</div><div class="met-v">${v.B104==='CUSTOM'?'CUSTOM':fmt(v.B104)}</div></div>`;
+
+    document.getElementById('notes').innerHTML=debugHTML+
+      `<p class="note" style="margin-top:8px">Region location (${region}) recorded for reference — not applied to Manage Standalone cost per Excel formula</p>`;
+
+    lastTrace=`<div class="trace">
+      <div class="trace-title">Manage Standalone formula trace — exact Excel B99–B104</div>
+      <b>Step 1 — E99 (users input):</b> ${users}<br>
+      <b>Step 2 — E100 (data GB input):</b> ${manageDataGB} GB<br>
+      <b>Step 3 — B102 = K12:</b> IF(${users}=0,0, IF(${users}≤50,2499, IF(${users}≤200,5999, IF(${users}≤500,9999, IF(${users}≤5000,20×${users},'CUSTOM'))))) = <span class="hl-t">${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}</span><br>
+      <b>Step 4 — B99 = B102÷E99:</b> ${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}÷${users} = <span class="hl-t">$${v.B99!==null?v.B99.toFixed(3):'N/A'}</span>/user/yr<br>
+      <b>Step 5 — B100 = K13:</b> manage data rate = 7÷120 = <span class="hl-t">$${MANAGE_DATA_RATE.toFixed(5)}/GB</span><br>
+      <b>Step 6 — B103 = B100×E100:</b> ${MANAGE_DATA_RATE.toFixed(5)}×${manageDataGB} = <span class="hl-t">$${v.B103!==null?v.B103.toFixed(4):'N/A'}</span><br>
+      <b>Step 7 — B104 = SUM(B102:B103):</b> ${v.B102==='CUSTOM'?'CUSTOM':fmt(v.B102)}+$${v.B103!==null?v.B103.toFixed(4):'N/A'} = <span class="hl-t">${v.B104==='CUSTOM'?'CUSTOM':('$'+v.B104.toFixed(2))}</span><br>
+      <span style="color:#dc2626"><b>⚠️ Region multiplier NOT applied</b> — Excel formulas B99–B104 contain no region scaling</span><br>
+      ${contractMonths!==12?`<b>Contract (${contractMonths/12}yr):</b> B104×${contractMonths/12} = <span class="hl-t">${v.contractTotal==='CUSTOM'?'CUSTOM':fmt(v.contractTotal)}</span>`:''}
+    </div>`;
+
+    document.getElementById('footer').textContent='✓ Verified: Manage Standalone 200 users · 19 GB → B104 = $6,000 (no region multiplier)';
+
+  // ── MIGRATE ──────────────────────────────────────────────────────────
+  } else if(currentSvc==='migrate'){
+    const v=calcMigrateBundle({users,dataGB,instBase,instCount,months,migType,rMult});
+    const showData=migType==='content';
+    const instDesc=instBase>0?`$${instBase}×${instCount}×${months}mo${rS}`:'';
+    const migLabel=migType==='content'?'Content':migType==='email'?'Email':'Messaging';
+    const mr=v.mr;
+
+    pg.className='pgrid cols2 fade-in';
+    pg.innerHTML=[
+      makeCard('migrate','pop-migrate',migLabel,'Basic',v.r_total_B,[
+        ['User cost',v.r_B66,`${users}×$${v.B63.toFixed(2)}/user [K17=base×1.2]${rS}`],
+        ...(showData?[['Data cost',v.r_B67,`${dataGB.toLocaleString()}GB×$${v.B64.toFixed(4)}/GB [K18]${rS}`]]:[]),
+        ['Managed migration',v.r_B68,migType==='content'?`Tier ${v.mgdTier} → MANAGED_TABLE${rS}`:`max(400,${mr.basic||0}×${users}/4)${rS}`],
+        ...(v.r_B69>0?[['Instance cost',v.r_B69,instDesc]]:[]),
+      ]),
+      makeCard('migrate','',migLabel,'Standard',v.r_total_C,[
+        ['User cost',v.r_C66,`${users}×$${v.C63.toFixed(2)}/user [M17=base×1.6]${rS}`],
+        ...(showData?[['Data cost',v.r_C67,`${dataGB.toLocaleString()}GB×$${v.C64.toFixed(4)}/GB [M18=base×1.8]${rS}`]]:[]),
+        ['Managed migration',v.r_C68,migType==='content'?`Tier ${v.mgdTier} → MANAGED_TABLE${rS}`:`max(800,${mr.advanced||0}×${users}/4)${rS}`],
+        ...(v.r_B69>0?[['Instance cost',v.r_B69,instDesc]]:[]),
+      ]),
+    ].join('');
+
+    document.getElementById('metricsGrid').innerHTML=`
+      <div class="met"><div class="met-l">Base user rate [K2] (${users}u)</div><div class="met-v">$${v.baseUser}/user</div></div>
+      ${showData?`<div class="met"><div class="met-l">Base data rate [K3] tier ${v.dataTierN}</div><div class="met-v">$${v.baseData}/GB</div></div>`
+      :`<div class="met"><div class="met-l">Managed B/S</div><div class="met-v">${fmt(v.r_B68)} / ${fmt(v.r_C68)}</div></div>`}
+      <div class="met"><div class="met-l">Managed tier [K6]</div><div class="met-v">Tier ${v.mgdTier} → ${fmt(v.K6_content)}</div></div>
+      <div class="met"><div class="met-l">Region multiplier</div><div class="met-v">${(rMult*100).toFixed(0)}%</div></div>`;
+
+    buildMigrateTrace(v,users,dataGB,instBase,instCount,months,migType,rMult,showData,migLabel);
+    document.getElementById('notes').innerHTML = rMult<1?`<p class="note">Region 2/3 multiplier applied: all components × ${rMult}</p>`:'';
+    const vMap={content:'Content 200u·120kGB·Std·R1: Basic=$65,590 | Std=$100,470',email:'Email 200u·Std·R1: Basic=$5,590 | Std=$7,720',messaging:'Messaging 200u·Std·R1: Basic=$5,590 | Std=$7,720'};
+    document.getElementById('footer').textContent='✓ Verified: '+vMap[migType];
+
+  // ── BUNDLE ───────────────────────────────────────────────────────────
+  } else {
+    const v=calcMigrateBundle({users,dataGB,instBase,instCount,months,migType,rMult});
+    const showData=migType==='content';
+    const instDesc=instBase>0?`$${instBase}×${instCount}×${months}mo${rS}`:'';
+    const mr=v.mr;
+
+    pg.className='pgrid cols2 fade-in';
+    pg.innerHTML=[
+      makeCard('bundle','pop-bundle','Bundle','Basic',v.r_total_D,[
+        ['User cost',v.r_D66,`${users}×$${v.D63.toFixed(2)}/user [K17×0.85+K11=${v.K11}]${rS}`],
+        ...(showData?[['Data cost',v.r_D67,`${dataGB.toLocaleString()}GB×$${v.D64.toFixed(5)}/GB [K18+K13]${rS}`]]:[]),
+        ['Managed migration',v.r_D68,migType==='content'?`Tier ${v.mgdTier} → MANAGED_TABLE${rS}`:`W38${rS}`],
+        ...(v.r_B69>0?[['Instance cost',v.r_B69,instDesc]]:[]),
+      ]),
+      makeCard('bundle','','Bundle','Standard',v.r_total_E,[
+        ['User cost',v.r_E66,`${users}×$${v.E63.toFixed(2)}/user [M17×0.85+K11=${v.K11}]${rS}`],
+        ...(showData?[['Data cost',v.r_E67,`${dataGB.toLocaleString()}GB×$${v.E64.toFixed(5)}/GB [M18+K13]${rS}`]]:[]),
+        ['Managed migration',v.r_E68,migType==='content'?`Tier ${v.mgdTier} → MANAGED_TABLE${rS}`:`Y38${rS}`],
+        ...(v.r_B69>0?[['Instance cost',v.r_B69,instDesc]]:[]),
+      ]),
+    ].join('');
+
+    document.getElementById('metricsGrid').innerHTML=`
+      <div class="met"><div class="met-l">Base user rate [K2] (${users}u)</div><div class="met-v">$${v.baseUser}/user</div></div>
+      <div class="met"><div class="met-l">Bundle user addon [K11]</div><div class="met-v">$${v.K11}/user</div></div>
+      ${showData?`<div class="met"><div class="met-l">Bundle data addon [K13]</div><div class="met-v">$${v.K13.toFixed(5)}/GB</div></div>`
+      :`<div class="met"><div class="met-l">Managed B/S</div><div class="met-v">${fmt(v.r_B68)} / ${fmt(v.r_C68)}</div></div>`}
+      <div class="met"><div class="met-l">Region multiplier</div><div class="met-v">${(rMult*100).toFixed(0)}%</div></div>`;
+
+    buildBundleTrace(v,users,dataGB,migType,rMult,showData);
+    document.getElementById('notes').innerHTML = rMult<1?`<p class="note">Region multiplier ${(rMult*100).toFixed(0)}% applied to all components</p>`:'';
+    const vMap={content:'Content 200u·120kGB·Std·R1: Bun-B=$76,614 | Bun-S=$111,302',email:'Email 200u·Std·R1: Bun-B=$9,614 | Bun-S=$11,552',messaging:'Messaging 200u·Std·R1: Bun-B=$9,614 | Bun-S=$11,552'};
+    document.getElementById('footer').textContent='✓ Verified: '+vMap[migType];
+  }
+
+  if(document.getElementById('traceBox').style.display==='block'){
+    document.getElementById('traceBox').innerHTML=lastTrace;
+  }
+}
+
+function buildMigrateTrace(v,users,dataGB,instBase,instCount,months,migType,rMult,showData,migLabel){
+  const mr=v.mr;
+  lastTrace=`<div class="trace">
+    <div class="trace-title">Migrate formula trace (COST ESTIMATOR)</div>
+    <b>K2 — user rate:</b> ${users} users → base=$${v.baseUser}, tier=${v.userTierN}<br>
+    <b>K17 = base×1.2 =</b> <span class="hl">$${v.B63.toFixed(2)}/user</span> &nbsp;|&nbsp; <b>M17 = base×1.6 =</b> <span class="hl">$${v.C63.toFixed(2)}/user</span><br>
+    ${showData?`<b>K3 — data rate:</b> ${dataGB}GB → $${v.baseData}/GB, tier=${v.dataTierN}<br>
+    <b>K18 = $${v.B64.toFixed(4)}/GB</b> &nbsp;|&nbsp; <b>M18 = base×1.8 = $${v.C64.toFixed(4)}/GB</b><br>
+    <b>K6 = MAX(${v.userTierN},${v.dataTierN}) = tier ${v.mgdTier} →</b> <span class="hl">${fmt(v.B68)}</span><br>`
+    :`<b>W38</b> = max(400,${mr.basic||0}×${users}/4) = <span class="hl">${fmt(v.B68)}</span> &nbsp;|&nbsp; <b>Y38</b> = max(800,${mr.advanced||0}×${users}/4) = <span class="hl">${fmt(v.C68)}</span><br>`}
+    <b>Instance:</b> $${instBase}×${instCount}×${months}mo = <span class="hl">${fmt(v.r_B69)}</span><br>
+    <b>Basic total:</b> ${fmt(v.r_B66)}+${fmt(v.r_B67||0)}+${fmt(v.r_B68)}+${fmt(v.r_B69)} = <span class="hl">${fmt(v.r_total_B)}</span><br>
+    <b>Standard total:</b> ${fmt(v.r_C66)}+${fmt(v.r_C67||0)}+${fmt(v.r_C68)}+${fmt(v.r_B69)} = <span class="hl">${fmt(v.r_total_C)}</span>
+  </div>`;
+}
+
+function buildBundleTrace(v,users,dataGB,migType,rMult,showData){
+  lastTrace=`<div class="trace">
+    <div class="trace-title">Bundle formula trace (COST ESTIMATOR)</div>
+    <b>K17 = $${v.B63.toFixed(2)}</b>, <b>M17 = $${v.C63.toFixed(2)}</b>, <b>K11 = $${v.K11}</b><br>
+    <b>D63 (Bundle Basic user) = K17×0.85+K11</b> = ${v.B63.toFixed(2)}×0.85+${v.K11} = <span class="hl">$${v.D63.toFixed(2)}/user</span><br>
+    <b>E63 (Bundle Std user) = M17×0.85+K11</b> = ${v.C63.toFixed(2)}×0.85+${v.K11} = <span class="hl">$${v.E63.toFixed(2)}/user</span><br>
+    ${showData?`<b>K13 (bundle data addon) = $${v.K13.toFixed(5)}/GB</b><br>
+    <b>D64 = K18+K13</b> = ${v.B64.toFixed(5)}+${v.K13.toFixed(5)} = <span class="hl">$${v.D64.toFixed(5)}/GB</span><br>
+    <b>E64 = M18+K13</b> = ${v.C64.toFixed(5)}+${v.K13.toFixed(5)} = <span class="hl">$${v.E64.toFixed(5)}/GB</span><br>`:''}
+    <b>Bundle Basic total:</b> ${fmt(v.r_D66)}+${fmt(v.r_D67||0)}+${fmt(v.r_D68)}+${fmt(v.r_B69)} = <span class="hl">${fmt(v.r_total_D)}</span><br>
+    <b>Bundle Std total:</b> ${fmt(v.r_E66)}+${fmt(v.r_E67||0)}+${fmt(v.r_E68)}+${fmt(v.r_B69)} = <span class="hl">${fmt(v.r_total_E)}</span>
+  </div>`;
+}
+
+function toggleTrace(){
+  const box=document.getElementById('traceBox');
+  const btn=document.querySelector('.toggle-btn');
+  if(box.style.display==='none'){
+    box.style.display='block';
+    box.innerHTML=lastTrace;
+    btn.textContent='Hide formula trace ▴';
+  } else {
+    box.style.display='none';
+    btn.textContent='Show formula trace ▾';
+  }
+}
+
+// Init
+onSvcChange('migrate');
+</script>
+</body>
+</html>
